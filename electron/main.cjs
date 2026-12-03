@@ -1,4 +1,10 @@
-const { app, BrowserWindow, dialog, shell } = require('electron');
+const {
+  app,
+  BrowserWindow,
+  dialog,
+  shell,
+  ipcMain,
+} = require('electron');
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -98,6 +104,38 @@ async function waitForServer(timeoutMs = 30000) {
   );
 }
 
+ipcMain.handle('airshare:select-files', async () => {
+  if (!mainWindow) {
+    return { canceled: true, files: [] };
+  }
+
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: 'Select files to send to your phone',
+    properties: ['openFile', 'multiSelections'],
+  });
+
+  if (result.canceled) {
+    return { canceled: true, files: [] };
+  }
+
+  const fsPromises = require('node:fs/promises');
+
+  const files = await Promise.all(
+    result.filePaths.map(async (filePath) => {
+      const stat = await fsPromises.stat(filePath);
+
+      return {
+        path: filePath,
+        name: path.basename(filePath),
+        size: stat.size,
+      };
+    })
+  );
+
+  return { canceled: false, files };
+});
+
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1200,
@@ -108,10 +146,11 @@ function createWindow() {
     backgroundColor: '#09090b',
     autoHideMenuBar: true,
     webPreferences: {
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
+  preload: path.join(__dirname, 'preload.cjs'),
+  contextIsolation: true,
+  nodeIntegration: false,
+  sandbox: true,
+},
   });
 
   // Open only the portfolio URL in the user's default browser.

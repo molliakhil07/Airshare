@@ -1,0 +1,53 @@
+﻿{
+  "appId": "com.airshare.desktop",
+  "productName": "AirShare",
+  "asar": true,
+  "directories": {
+    "output": "store-release"
+  },
+  "files": [
+    "electron/**/*",
+    "package.json"
+  ],
+  "extraResources": [
+    {
+      "from": "server/dist",
+      "to": "server/dist"
+    },
+    {
+      "from": "server/node_modules",
+      "to": "server/node_modules"
+    },
+    {
+      "from": "server/package.json",
+      "to": "server/package.json"
+    },
+    {
+      "from": "client/dist",
+      "to": "client/dist"
+    }
+  ],
+  "win": {
+    "icon": "build/icon.ico",
+    "target": [
+      {
+        "target": "appx",
+        "arch": ["x64"]
+      }
+    ]
+  },
+  "appx": {
+    "identityName": "akhilmolli.Air.Share",
+    "publisher": "CN=AEC7BD70-AE10-45E5-94FA-7D60341013CE",
+    "publisherDisplayName": "akhilmolli",
+    "displayName": "AirShare",
+    "applicationId": "AirShare",
+    "backgroundColor": "#09090b",
+    "capabilities": [
+      "runFullTrust",
+      "privateNetworkClientServer"
+    ],
+    "languages": ["en-US"],
+    "artifactName": "AirShare-Store-${version}.${ext}"
+  }
+}

@@ -1,0 +1,25 @@
+diff --git a/.gitignore b/.gitignore
+index a1155c3..e42fa18 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -16,3 +16,6 @@ server/dist/
+ 
+ # Packaged installers and release build output
+ /release/
++
++# Microsoft Store package output
++/store-release/
+diff --git a/package.json b/package.json
+index a3cce48..015cbbf 100644
+--- a/package.json
++++ b/package.json
+@@ -15,7 +15,8 @@
+     "install:all": "npm install && cd server && npm install && cd ../client && npm install",
+     "test": "cd server && npm test",
+     "desktop:dev": "npm run build && electron .",
+-    "desktop:dist": "npm run build && electron-builder --win nsis"
++    "desktop:dist": "npm run build && electron-builder --win nsis",
++    "desktop:store": "npm run build && electron-builder --win appx --x64 --config electron-builder.store.json --publish never"
+   },
+   "devDependencies": {
+     "concurrently": "^8.2.2",

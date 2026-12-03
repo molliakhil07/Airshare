@@ -428,6 +428,36 @@ export async function showReceivedFileInFolder(
   }
 }
 
+/**
+ * Cancel an active incoming transfer from the PC dashboard.
+ */
+export async function cancelHostTransfer(transferId: string): Promise<void> {
+  const request = async (): Promise<Response> => {
+    await ensureHostSession();
+
+    return fetch(
+      `${API_BASE}/transfers/dashboard/${encodeURIComponent(transferId)}/cancel`,
+      {
+        method: 'POST',
+        credentials: 'same-origin',
+      }
+    );
+  };
+
+  let res = await request();
+
+  if (res.status === 401) {
+    await ensureHostSession(true);
+    res = await request();
+  }
+
+  const data = await res.json();
+
+  if (!res.ok || !data.success) {
+    throw new Error(data.error || 'Unable to cancel transfer.');
+  }
+}
+
 
 // ============ Shares (Download) ============
 

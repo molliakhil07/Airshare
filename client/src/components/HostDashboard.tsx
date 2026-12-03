@@ -6,10 +6,12 @@ import {
   AlertCircle,
   DownloadCloud,
   FolderOpen,
+  X,
 } from 'lucide-react';
 
 import {
   getHostTransfers,
+  cancelHostTransfer,
   showReceivedFileInFolder,
 } from '../services/api';
 import type { HostTransfer } from '../services/api';
@@ -54,6 +56,8 @@ function statusLabel(status: string): string {
       return 'Failed';
     case 'cancelled':
       return 'Cancelled';
+    case 'interrupted':
+      return 'Interrupted';
     default:
       return status;
   }
@@ -67,6 +71,7 @@ export default function HostDashboard() {
 
   const [openingFileId, setOpeningFileId] = useState<string | null>(null);
   const [openFileError, setOpenFileError] = useState<string | null>(null);
+  const [cancellingIds, setCancellingIds] = useState<Set<string>>(new Set());
 
   const handleShowInFolder = async (file: HostTransfer) => {
     if (file.status !== 'completed' || openingFileId !== null) return;
@@ -121,6 +126,32 @@ export default function HostDashboard() {
     };
   }, []);
 
+  const handleCancelTransfer = async (file: HostTransfer) => {
+    setCancellingIds((prev) => new Set(prev).add(file.id));
+
+    try {
+      await cancelHostTransfer(file.id);
+
+      setTransfers((current) =>
+        current.map((t) =>
+          t.id === file.id ? { ...t, status: 'cancelled' } : t
+        )
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to cancel transfer.'
+      );
+    } finally {
+      setCancellingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(file.id);
+        return next;
+      });
+    }
+  };
+
   // Hide empty pending transfers until the first chunk arrives.
   // This prevents stale zero-byte placeholders from appearing as waiting files.
   const visibleTransfers = transfers.filter(
@@ -128,7 +159,7 @@ export default function HostDashboard() {
   );
 
   const activeTransfers = visibleTransfers.filter((file) =>
-    ['pending', 'uploading', 'finalizing'].includes(file.status)
+    ['pending', 'uploading', 'finalizing', 'interrupted'].includes(file.status)
   );
 
   const completedTransfers = visibleTransfers.filter(
@@ -278,6 +309,34 @@ export default function HostDashboard() {
                       </p>
                     </div>
                     <strong>{progress}%</strong>
+                    {cancellingIds.has(file.id) ? (
+                      <button
+                        type="button"
+                        disabled
+                        aria-label="Cancelling…"
+                        style={{
+                          padding: 6,
+                          border: '1px solid var(--border, #333)',
+                          borderRadius: 6,
+                          background: 'var(--bg-tertiary)',
+                          color: 'var(--text-secondary)',
+                          cursor: 'not-allowed',
+                        }}
+                      >
+                        <X size={14} />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-small"
+                        onClick={() => void handleCancelTransfer(file)}
+                        title="Cancel this transfer"
+                        aria-label={`Cancel ${file.originalName}`}
+                      >
+                        <X size={16} />
+                        Cancel
+                      </button>
+                    )}
                   </div>
 
                   <div

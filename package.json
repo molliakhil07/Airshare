@@ -15,7 +15,8 @@
     "install:all": "npm install && cd server && npm install && cd ../client && npm install",
     "test": "cd server && npm test",
     "desktop:dev": "npm run build && electron .",
-    "desktop:dist": "npm run build && electron-builder --win nsis"
+    "desktop:dist": "npm run build && electron-builder --win nsis",
+    "desktop:store": "npm run build && electron-builder --win appx --x64 --config electron-builder.store.json --publish never"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",
