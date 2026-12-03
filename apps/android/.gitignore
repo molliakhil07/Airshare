@@ -1,0 +1,23 @@
+*.iml
+.gradle
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+*.log
+
+# Android Studio / IntelliJ
+.idea/
+*.iws
+*.ipr
+
+# Keystore files
+*.jks
+*.keystore
+
+# Google Services
+google-services.json
+
+# DHIS2
+dhis2-settings.json
