@@ -49,9 +49,9 @@ class ShareService {
   /**
    * Share a file from the PC for download
    * @param filePath Absolute path to the file on the PC
-   * @param sessionId The session that created this share
+   * @param sessionId The session that created this share (optional for host dashboard)
    */
-  async shareFile(filePath: string, sessionId: string): Promise<ShareMeta> {
+  async shareFile(filePath: string, sessionId?: string): Promise<ShareMeta> {
     await this.ready();
 
     // Resolve and validate the path
@@ -84,7 +84,7 @@ class ShareService {
       filePath: resolved,
       fileSize: stat.size,
       mimeType,
-      sessionId,
+      sessionId: sessionId ?? 'host-dashboard',
       createdAt: new Date().toISOString(),
       downloadCount: 0,
     };

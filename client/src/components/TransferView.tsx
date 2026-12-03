@@ -22,7 +22,7 @@ import {
 } from '../services/upload';
 import type { QueuedFile } from '../types';
 
-const MAX_FILE_SIZE = 24 * 1024 * 1024 * 1024;
+const MAX_FILE_SIZE = 124 * 1024 * 1024 * 1024;
 
 export default function TransferView() {
   const [files, setFiles] = useState<QueuedFile[]>([]);
@@ -46,7 +46,7 @@ export default function TransferView() {
 
     for (const file of incoming) {
       if (file.size > MAX_FILE_SIZE) {
-        rejected.push(`${file.name} exceeds the 24 GB limit.`);
+        rejected.push(`${file.name} exceeds the 124 GB limit.`);
         continue;
       }
 
@@ -216,7 +216,7 @@ export default function TransferView() {
           </div>
           <div className="dropzone-hint">
             Select multiple files for batch transfer.
-            Maximum 24 GB per file.
+            Maximum 124 GB per file.
           </div>
           <input
             ref={inputRef}
@@ -249,7 +249,7 @@ export default function TransferView() {
             ) : (
               <Play size={17} />
             )}
-            {isUploading ? 'Transferringâ€¦' : 'Start transfer'}
+            {isUploading ? 'Transferring' : 'Start transfer'}
           </button>
 
           <button
@@ -346,7 +346,7 @@ export default function TransferView() {
 
                     <div className="file-meta">
                       {formatBytes(file.file.size)}
-                      {' Â· '}
+                      {  }
                       {file.status === 'pending' && 'Waiting'}
                       {file.status === 'uploading' && 'Uploading'}
                       {file.status === 'finalizing' && 'Verifying and saving'}

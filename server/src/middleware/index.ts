@@ -9,6 +9,7 @@ declare global {
   namespace Express {
     interface Request {
       sessionId?: string;
+      isHostDashboard?: boolean;
     }
   }
 }
@@ -80,6 +81,50 @@ export function requireAuth(
 
   req.sessionId = result.sessionId;
   next();
+}
+
+/**
+ * Require either a valid paired-device JWT (phone) or a host dashboard
+ * session cookie (PC). Sets req.sessionId when phone auth is used, and
+ * req.isHostDashboard = true when host dashboard auth is used.
+ */
+export function requireAuthOrHost(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): void {
+  // Try phone auth first (Bearer header or query token)
+  let token: string | undefined;
+  const authHeader = req.headers.authorization;
+
+  if (authHeader?.startsWith('Bearer ')) {
+    token = authHeader.substring(7);
+  } else if (typeof req.query.token === 'string') {
+    token = req.query.token;
+  }
+
+  if (token) {
+    const result = authService.verifyToken(token);
+
+    if (result.valid && result.sessionId) {
+      req.sessionId = result.sessionId;
+      req.isHostDashboard = false;
+      return next();
+    }
+  }
+
+  // Fall back to host dashboard session cookie
+  const hostToken = readCookie(req, COOKIE_NAME);
+
+  if (hostToken && hostSessionService.isValid(hostToken)) {
+    req.isHostDashboard = true;
+    return next();
+  }
+
+  res.status(401).json({
+    error: 'Authentication required',
+    code: 'AUTH_REQUIRED',
+  });
 }
 
 /** Validate required request-body fields. */

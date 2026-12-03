@@ -97,7 +97,7 @@ export interface ShareMeta {
   mimeType: string;
   /** SHA-256 hash (computed lazily) */
   hash?: string;
-  /** Session ID that created the share */
+  /** Session ID that created the share ('host-dashboard' for PC-created shares) */
   sessionId: string;
   /** Creation timestamp */
   createdAt: string;

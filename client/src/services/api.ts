@@ -56,7 +56,7 @@ export function isAuthenticated(): boolean {
   return !!getToken();
 }
 
-/** Make an authenticated API request for phone-side operations. */
+/** Make an authenticated API request for phone-side operations (JWT bearer). */
 async function apiFetch(
   path: string,
   options: RequestInit = {}
@@ -72,6 +72,36 @@ async function apiFetch(
   }
 
   // JSON requests need Content-Type; binary and FormData requests do not.
+  if (
+    !(options.body instanceof FormData) &&
+    !(options.body instanceof ArrayBuffer) &&
+    !(options.body instanceof Blob) &&
+    !(options.body instanceof Uint8Array) &&
+    typeof options.body === 'string'
+  ) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  return fetch(`${API_BASE}${path}`, {
+    ...options,
+    credentials: 'same-origin',
+    headers,
+  });
+}
+
+/** Make an API request using the PC host-dashboard session cookie (no JWT).
+ * Establishes the host dashboard session first if needed.
+ */
+async function apiFetchHost(
+  path: string,
+  options: RequestInit = {}
+): Promise<Response> {
+  await ensureHostSession();
+
+  const headers: Record<string, string> = {
+    ...(options.headers as Record<string, string>),
+  };
+
   if (
     !(options.body instanceof FormData) &&
     !(options.body instanceof ArrayBuffer) &&
@@ -461,6 +491,7 @@ export async function cancelHostTransfer(transferId: string): Promise<void> {
 
 // ============ Shares (Download) ============
 
+/** List shared files — phone side (uses JWT auth). */
 export async function listShares(): Promise<
   {
     id: string;
@@ -482,13 +513,36 @@ export async function listShares(): Promise<
   return data.data;
 }
 
+/** List shared files — PC dashboard side (uses host session cookie). */
+export async function listSharesHost(): Promise<
+  {
+    id: string;
+    fileName: string;
+    fileSize: number;
+    mimeType: string;
+    hash?: string;
+    createdAt: string;
+    downloadCount: number;
+  }[]
+> {
+  const res = await apiFetchHost('/shares');
+  const data = await res.json();
+
+  if (!res.ok || !data.success) {
+    throw new Error(data.error || 'Failed to list shares');
+  }
+
+  return data.data;
+}
+
+/** Share a file from PC for download (host dashboard only). */
 export async function shareFile(filePath: string): Promise<{
   id: string;
   fileName: string;
   fileSize: number;
   mimeType: string;
 }> {
-  const res = await apiFetch('/shares', {
+  const res = await apiFetchHost('/shares', {
     method: 'POST',
     body: JSON.stringify({ filePath }),
   });
@@ -510,8 +564,9 @@ export function getDownloadUrl(shareId: string): string {
   }`;
 }
 
+/** Remove a shared file (host dashboard only). */
 export async function removeShare(shareId: string): Promise<void> {
-  const res = await apiFetch(
+  const res = await apiFetchHost(
     `/shares/${encodeURIComponent(shareId)}`,
     { method: 'DELETE' }
   );
@@ -541,4 +596,174 @@ export async function getStats(): Promise<{
   }
 
   return data.data;
+}
+
+// ============ Downloads (PC â†† Android) ============
+
+export interface DownloadProgress {
+  shareId: string;
+  fileName: string;
+  totalSize: number;
+  bytesDownloaded: number;
+  progress: number;
+  speed: number; // bytes per second
+  eta: number; // seconds remaining
+  status: 'downloading' | 'paused' | 'completed' | 'failed' | 'cancelled';
+  error?: string;
+}
+
+export type DownloadProgressCallback = (progress: DownloadProgress) => void;
+export type DownloadCompleteCallback = (shareId: string) => void;
+export type DownloadErrorCallback = (shareId: string, error: Error) => void;
+
+interface DownloadCallbacks {
+  onProgress: DownloadProgressCallback;
+  onComplete: DownloadCompleteCallback;
+  onError: DownloadErrorCallback;
+}
+
+const SPEED_WINDOW = 10;
+const CHUNK_SIZE = 8 * 1024 * 1024; // 8 MiB
+const MAX_RETRIES = 3;
+const RETRY_BASE_DELAY = 1000;
+
+/** Active download controllers (for cancellation/resume) */
+const activeDownloads = new Map<string, AbortController>();
+
+/** Download a shared file with range requests, progress, cancel and resume. */
+export async function downloadFile(
+  shareId: string,
+  fileName: string,
+  fileSize: number,
+  callbacks: DownloadCallbacks,
+  startByte: number = 0,
+  abortSignal?: AbortSignal
+): Promise<void> {
+  const controller = new AbortController();
+  activeDownloads.set(shareId, controller);
+
+  const signal = abortSignal || controller.signal;
+
+  try {
+    let bytesDownloaded = startByte;
+    const speedSamples: number[] = [];
+    let lastProgressTime = Date.now();
+    let lastProgressBytes = startByte;
+
+    while (bytesDownloaded < fileSize) {
+      if (signal.aborted) {
+        callbacks.onProgress({
+          shareId,
+          fileName,
+          totalSize: fileSize,
+          bytesDownloaded,
+          progress: (bytesDownloaded / fileSize) * 100,
+          speed: 0,
+          eta: 0,
+          status: 'cancelled',
+        });
+        return;
+      }
+
+      const end = Math.min(bytesDownloaded + CHUNK_SIZE - 1, fileSize - 1);
+
+      const res = await fetch(`${API_BASE}/shares/${encodeURIComponent(shareId)}/download`, {
+        credentials: 'same-origin',
+        headers: {
+          ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
+          Range: `bytes=${bytesDownloaded}-${end}`,
+        },
+        signal,
+      });
+
+      if (!res.ok) {
+        if (res.status === 416) {
+          // Range not satisfiable — file may have changed. Restart from 0.
+          bytesDownloaded = 0;
+          lastProgressBytes = 0;
+          lastProgressTime = Date.now();
+          continue;
+        }
+        throw new Error(`Download failed: HTTP ${res.status}`);
+      }
+
+      const blob = await res.blob();
+      const chunk = await blob.arrayBuffer();
+      bytesDownloaded += chunk.byteLength;
+
+      // Calculate speed
+      const now = Date.now();
+      const elapsed = (now - lastProgressTime) / 1000;
+      if (elapsed > 0) {
+        const bytesInInterval = bytesDownloaded - lastProgressBytes;
+        const speed = bytesInInterval / elapsed;
+        speedSamples.push(speed);
+        if (speedSamples.length > SPEED_WINDOW) speedSamples.shift();
+        const avgSpeed =
+          speedSamples.reduce((a, b) => a + b, 0) / speedSamples.length;
+
+        const remaining = fileSize - bytesDownloaded;
+        const eta = avgSpeed > 0 ? remaining / avgSpeed : 0;
+
+        callbacks.onProgress({
+          shareId,
+          fileName,
+          totalSize: fileSize,
+          bytesDownloaded,
+          progress: (bytesDownloaded / fileSize) * 100,
+          speed: avgSpeed,
+          eta,
+          status: 'downloading',
+        });
+
+        lastProgressTime = now;
+        lastProgressBytes = bytesDownloaded;
+      }
+    }
+
+    callbacks.onProgress({
+      shareId,
+      fileName,
+      totalSize: fileSize,
+      bytesDownloaded: fileSize,
+      progress: 100,
+      speed: 0,
+      eta: 0,
+      status: 'completed',
+    });
+
+    callbacks.onComplete(shareId);
+  } catch (err) {
+    if (signal.aborted) return;
+
+    const error = err instanceof Error ? err : new Error(String(err));
+    callbacks.onError(shareId, error);
+
+    callbacks.onProgress({
+      shareId,
+      fileName,
+      totalSize: fileSize,
+      bytesDownloaded: 0,
+      progress: 0,
+      speed: 0,
+      eta: 0,
+      status: 'failed',
+      error: error.message,
+    });
+  } finally {
+    activeDownloads.delete(shareId);
+  }
+}
+
+/** Cancel an active download */
+export function cancelDownload(shareId: string): void {
+  const controller = activeDownloads.get(shareId);
+  if (controller) {
+    controller.abort();
+  }
+}
+
+/** Get all active download share IDs */
+export function getActiveDownloads(): string[] {
+  return Array.from(activeDownloads.keys());
 }

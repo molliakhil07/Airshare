@@ -1,6 +1,6 @@
 {
   "name": "airbridge",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "private": true,
   "description": "AirShare - High-speed wireless file transfer between Android and Windows",
   "main": "electron/main.cjs",
