@@ -63,6 +63,12 @@ export const config = {
 
   /** CORS origin — allow all for local network */
   corsOrigin: '*',
+
+  /** Transfer heartbeat/timeout configuration */
+  /** Milliseconds of inactivity before a transfer is considered interrupted */
+  transferInactivityTimeoutMs: 5 * 60 * 1000, // 5 minutes
+  /** Interval in milliseconds to scan for stale transfers */
+  transferStaleScanIntervalMs: 60 * 1000, // 1 minute
 } as const;
 
 /**

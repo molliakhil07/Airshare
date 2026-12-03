@@ -30,6 +30,40 @@ router.get('/dashboard', requireHostDashboardToken, async (_req, res) => {
 });
 
 /**
+ * POST /api/transfers/dashboard/:id/cancel
+ * Cancel an active incoming transfer from the PC dashboard.
+ * Requires a valid host dashboard session (local PC only).
+ */
+router.post(
+  '/dashboard/:id/cancel',
+  requireHostDashboardToken,
+  async (req: Request, res: Response) => {
+    try {
+      const cancelled = await transferService.cancelTransfer(
+        req.params.id,
+        undefined,
+        true
+      );
+
+      if (!cancelled) {
+        res.status(404).json({
+          success: false,
+          error: 'Transfer not found',
+          code: 'NOT_FOUND',
+        });
+        return;
+      }
+
+      res.json({ success: true, message: 'Transfer cancelled' });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to cancel transfer';
+      const status = message.includes('Unauthorized') ? 403 : 400;
+      res.status(status).json({ success: false, error: message, code: 'CANCEL_ERROR' });
+    }
+  }
+);
+
+/**
  * POST /api/transfers/dashboard/:id/show-in-folder
  * Open Windows File Explorer with the completed file selected.
  */
@@ -232,7 +266,11 @@ router.post('/:id/finalize', async (req: Request, res: Response) => {
  */
 router.delete('/:id', async (req: Request, res: Response) => {
   try {
-    const cancelled = await transferService.cancelTransfer(req.params.id, req.sessionId!);
+    const cancelled = await transferService.cancelTransfer(
+      req.params.id,
+      req.sessionId,
+      false
+    );
     if (cancelled) {
       res.json({ success: true, message: 'Transfer cancelled' });
     } else {

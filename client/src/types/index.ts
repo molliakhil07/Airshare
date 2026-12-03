@@ -1,5 +1,5 @@
 /** Transfer status */
-export type TransferStatus = 'pending' | 'uploading' | 'finalizing' | 'completed' | 'failed' | 'cancelled';
+export type TransferStatus = 'pending' | 'uploading' | 'finalizing' | 'completed' | 'failed' | 'cancelled' | 'interrupted';
 
 /** File in the upload queue */
 export interface QueuedFile {

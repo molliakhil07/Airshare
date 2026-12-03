@@ -8,7 +8,8 @@ export type TransferStatus =
   | 'finalizing'
   | 'completed'
   | 'failed'
-  | 'cancelled';
+  | 'cancelled'
+  | 'interrupted';
 
 /** Chunk status */
 export type ChunkStatus = 'pending' | 'received' | 'verified' | 'failed';

@@ -16,3 +16,6 @@ server/dist/
 
 # Packaged installers and release build output
 /release/
+
+# Microsoft Store package output
+/store-release/

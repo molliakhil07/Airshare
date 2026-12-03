@@ -19,10 +19,13 @@ import type {
  * - SHA-256 verification
  * - Resuming interrupted transfers
  * - Cleanup of temporary data
+ * - Heartbeat/inactivity detection for interrupted uploads
+ * - Cancellation support for both phone and PC dashboard sessions
  */
 class TransferService {
   private transfers: Map<string, TransferMeta> = new Map();
   private initPromise: Promise<void>;
+  private staleScanTimer: NodeJS.Timeout | null = null;
 
   constructor() {
     this.initPromise = this.init();
@@ -55,11 +58,79 @@ class TransferService {
     } catch {
       // tempDir might not exist yet
     }
+
+    // Start the stale-transfer scan loop after metadata is loaded.
+    this.startStaleScan();
   }
 
   /** Wait for initialization */
   async ready(): Promise<void> {
     await this.initPromise;
+  }
+
+  /**
+   * Start the periodic scan that marks transfers inactive for too long
+   * as `interrupted`. Runs only after initialization.
+   */
+  private startStaleScan(): void {
+    if (this.staleScanTimer) {
+      clearInterval(this.staleScanTimer);
+    }
+
+    this.staleScanTimer = setInterval(() => {
+      void this.scanStaleTransfers();
+    }, config.transferStaleScanIntervalMs);
+
+    // Allow the process to exit even if the timer is still active.
+    this.staleScanTimer.unref();
+  }
+
+  /**
+   * Scan all active transfers and mark any that have had no activity
+   * (chunk received or update) beyond the inactivity timeout as interrupted.
+   */
+  private async scanStaleTransfers(): Promise<void> {
+    const now = Date.now();
+    const timeout = config.transferInactivityTimeoutMs;
+
+    for (const meta of this.transfers.values()) {
+      // Only consider transfers that are still active.
+      if (
+        meta.status !== 'pending' &&
+        meta.status !== 'uploading' &&
+        meta.status !== 'finalizing'
+      ) {
+        continue;
+      }
+
+      const lastActivity = new Date(meta.updatedAt).getTime();
+      if (now - lastActivity > timeout) {
+        console.log(
+          `[AirShare] Marking transfer ${meta.id} (${meta.originalName}) as interrupted due to inactivity.`
+        );
+        await this.markInterrupted(meta.id, 'Transfer interrupted: no activity for over 5 minutes.');
+      }
+    }
+  }
+
+  /**
+   * Mark a transfer as interrupted and clean up its temp directory.
+   */
+  private async markInterrupted(
+    transferId: string,
+    reason: string
+  ): Promise<void> {
+    const meta = this.transfers.get(transferId);
+    if (!meta) return;
+
+    meta.status = 'interrupted';
+    meta.error = reason;
+    meta.updatedAt = new Date().toISOString();
+    await this.saveMeta(meta);
+
+    // Clean up incomplete chunks for interrupted transfers.
+    const transferDir = path.join(config.tempDir, transferId);
+    this.cleanupTransferDir(transferDir).catch(() => {});
   }
 
   /**
@@ -315,11 +386,30 @@ async getCompletedFilePath(transferId: string): Promise<string | null> {
 
   /**
    * Cancel a transfer
+   * Safe to call repeatedly — idempotent.
+   * Cancelling one transfer does not affect other active transfers.
+   * When `fromHostDashboard` is true, session authorization is skipped
+   * (the host dashboard route already enforces local-PC access).
    */
-  async cancelTransfer(transferId: string, sessionId: string): Promise<boolean> {
+  async cancelTransfer(
+    transferId: string,
+    sessionId: string | undefined,
+    fromHostDashboard = false
+  ): Promise<boolean> {
     const meta = this.transfers.get(transferId);
     if (!meta) return false;
-    if (meta.sessionId !== sessionId) throw new Error('Unauthorized');
+
+    if (!fromHostDashboard) {
+      if (!sessionId || meta.sessionId !== sessionId) throw new Error('Unauthorized');
+    }
+
+    // Idempotent: already cancelled → nothing to do.
+    if (meta.status === 'cancelled') {
+      return true;
+    }
+    if (meta.status === 'completed') {
+      throw new Error('Cannot cancel a completed transfer');
+    }
 
     meta.status = 'cancelled';
     meta.updatedAt = new Date().toISOString();
