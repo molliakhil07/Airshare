@@ -10,16 +10,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          api-level: 34
-          ndk-version: r26c
-          emulator: false
+          packages: 'platforms;android-34,build-tools;34.0.0,ndk;26.1.10909125'
+          accept-android-sdk-licenses: 'true'
       - name: Build Debug APK
         run: |
           cd apps/android
