@@ -14,16 +14,13 @@ import android.os.Looper
 import androidx.core.content.FileProvider
 import com.airshare.app.models.SharedFile
 import com.airshare.app.network.ApiClient
-import com.airshare.app.util.runBlockingAwait
 import java.io.File
 import java.util.concurrent.Executors
-import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCancellableCoroutine
 
 class DownloadService : Service() {
 
-    private const val CHANNEL_ID = "airshare_downloads"
-    private const val CHANNEL_NAME = "AirShare Downloads"
+    private val CHANNEL_ID = "airshare_downloads"
+    private val CHANNEL_NAME = "AirShare Downloads"
 
     private val binder = LocalBinder()
     private val downloadManager: DownloadManager? by lazy {
@@ -31,7 +28,7 @@ class DownloadService : Service() {
     }
     private val handler = Handler(Looper.getMainLooper())
     private var callback: ((String, DownloadStatus) -> Unit)? = null
-    private val executor = Executors.newSingleThreadExecutor()
+    private val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     // Track active downloads: downloadId -> shareId
     private val activeDownloads = mutableMapOf<Long, String>()
@@ -73,15 +70,14 @@ class DownloadService : Service() {
         val url = ApiClient.getDownloadUrl(share.id)
 
         val request = DownloadManager.Request(Uri.parse(url))
-            .setTitle(share.fileName)
-            .setDescription("Downloading via AirShare")
-            .setMimeType(share.mimeType)
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationUri(Uri.fromFile(File(destinationDir, share.fileName)))
-            .allowScanningByMediaScanner()
-            .setAllowedOverRoaming(false)
+        request.setTitle(share.fileName)
+        request.setDescription("Downloading via AirShare")
+        request.setMimeType(share.mimeType)
+        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+        request.setDestinationUri(Uri.fromFile(File(destinationDir, share.fileName)))
+        request.allowScanningByMediaScanner()
 
-        val downloadId = downloadManager?.enqueue(request) ?: -1
+        val downloadId = downloadManager?.enqueue(request) ?: -1L
         if (downloadId != -1L) {
             activeDownloads[downloadId] = share.id
             callback?.invoke(share.id, DownloadStatus(DownloadStatus.Status.QUEUED))

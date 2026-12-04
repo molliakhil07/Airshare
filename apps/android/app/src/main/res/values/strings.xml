@@ -38,4 +38,16 @@
     <string name="download_notification_channel">AirShare Downloads</string>
     <string name="upload_notification_channel">AirShare Uploads</string>
     <string name="channel_description">AirShare transfer notifications</string>
+    <string name="clear_history">Clear History</string>
+    <string name="firewall_help">Firewall help</string>
+    <string name="download_folder">Download Folder</string>
+    <string name="default">Default</string>
+    <string name="view_location">View location</string>
+    <string name="data">Data</string>
+    <string name="transfer_history">Transfer History</string>
+    <string name="network">Network</string>
+    <string name="port_info">Port: 3456</string>
+    <string name="local_wifi_only">AirShare uses local Wi-Fi. No internet required.</string>
+    <string name="about_version">AirShare v2.0.0</string>
+    <string name="about_credit">Built with ♥ in India</string>
 </resources>

@@ -9,7 +9,10 @@ import com.airshare.app.models.SharedFile
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import okhttp3.*
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 object ApiClient {
@@ -62,7 +65,10 @@ object ApiClient {
 
     fun getToken(): String? = authToken
 
-    fun isAuthenticated(): Boolean = authToken != null && authToken.isNotEmpty()
+    fun isAuthenticated(): Boolean {
+        val token = authToken
+        return token != null && token.isNotEmpty()
+    }
 
     private fun getClient(): OkHttpClient = httpClient
         ?: throw IllegalStateException("ApiClient not initialized. Call init() first.")
@@ -91,7 +97,7 @@ object ApiClient {
                 val parsed = gson.fromJson(responseBody, type)
                 ApiResponse(success = true, data = parsed)
             } else {
-                ApiResponse(success = false, error = "HTTP ${response.code}", code = String.valueOf(response.code))
+                ApiResponse(success = false, error = "HTTP ${response.code}", code = response.code.toString())
             }
         } catch (e: IOException) {
             ApiResponse(success = false, error = e.message ?: "Network error")
@@ -102,13 +108,13 @@ object ApiClient {
 
     // Pairing
     fun generatePairingPin(): ApiResponse<PairingData> {
-        val body = RequestBody.create("", MediaType.get("application/json"))
+        val body = "".toRequestBody("application/json".toMediaType())
         return executeSync("POST", "/pair/generate", body, object : TypeToken<PairingData>() {})
     }
 
     fun verifyPin(pin: String, deviceName: String): ApiResponse<Map<String, Any>> {
         val json = gson.toJson(mapOf("pin" to pin, "deviceName" to deviceName))
-        val body = RequestBody.create(json, MediaType.get("application/json"))
+        val body = json.toRequestBody("application/json".toMediaType())
         return executeSync("POST", "/pair/verify", body, object : TypeToken<Map<String, Any>>() {})
     }
 
@@ -125,6 +131,10 @@ object ApiClient {
         return executeSync("DELETE", "/shares/$shareId", null, object : TypeToken<Map<String, Any>>() {})
     }
 
+    fun clearAllShares(): ApiResponse<Map<String, Any>> {
+        return executeSync("DELETE", "/shares", null, object : TypeToken<Map<String, Any>>() {})
+    }
+
     fun getDownloadUrl(shareId: String): String {
         val token = authToken ?: ""
         return "${buildUrl("/shares/$shareId/download")}?token=$token"
@@ -138,12 +148,12 @@ object ApiClient {
             "mimeType" to mimeType,
             "chunkSize" to 8 * 1024 * 1024
         ))
-        val body = RequestBody.create(json, MediaType.get("application/json"))
+        val body = json.toRequestBody("application/json".toMediaType())
         return executeSync("POST", "/transfers", body, object : TypeToken<Map<String, Any>>() {})
     }
 
     fun uploadChunk(transferId: String, chunkIndex: Int, data: ByteArray): ApiResponse<Map<String, Any>> {
-        val body = RequestBody.create(data, MediaType.get("application/octet-stream"))
+        val body = data.toRequestBody("application/octet-stream".toMediaType())
         return executeSync("PUT", "/transfers/$transferId/chunks/$chunkIndex", body, object : TypeToken<Map<String, Any>>() {})
     }
 
@@ -159,7 +169,7 @@ object ApiClient {
         return executeSync("DELETE", "/transfers/$transferId", null, object : TypeToken<Map<String, Any>>() {})
     }
 
-    private inner class LoggingInterceptor : Interceptor {
+    private class LoggingInterceptor : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response {
             val request = chain.request()
             Log.d(TAG, "Request: ${request.method} ${request.url}")

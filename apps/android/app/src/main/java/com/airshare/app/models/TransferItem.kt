@@ -8,7 +8,7 @@ data class TransferItem(
     val progress: Float = 0f,
     val bytesTransferred: Long = 0,
     val speed: Double = 0.0,
-    val etaSeconds: Long = 0,
+    val etaSeconds: Int = 0,
     val error: String? = null,
     val direction: TransferDirection = TransferDirection.UPLOAD,
     val createdAt: String = ""

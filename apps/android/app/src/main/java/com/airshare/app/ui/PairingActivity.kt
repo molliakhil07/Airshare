@@ -27,7 +27,7 @@ class PairingActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityPairingBinding
     private val handler = Handler(Looper.getMainLooper())
-    private val executor = Executors.newSingleThreadExecutor()
+    private val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,7 +89,7 @@ class PairingActivity : AppCompatActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        val result = IntentResult.parseActivityResult(requestCode, resultCode, data)
+        val result = IntentIntegrator.parseActivityResult(requestCode, resultCode, data)
         if (result != null) {
             val contents = result.contents
             if (contents != null) {
@@ -104,7 +104,8 @@ class PairingActivity : AppCompatActivity() {
         try {
             // The QR code contains JSON: {url: "http://ip:3456", type: "airbridge-pair"}
             val gson = com.google.gson.Gson()
-            val map = gson.fromJson(qrData, com.google.gson.reflect.TypeToken::class.java, Map::class.java) as? Map<String, Any>
+            val type = com.google.gson.reflect.TypeToken.getParameterized(Map::class.java, String::class.java, Any::class.java)!!.type
+            val map = gson.fromJson(qrData, type) as? Map<String, Any>
             val url = map?.get("url") as? String
             if (url != null) {
                 ApiClient.setServerUrl(url)
@@ -129,7 +130,7 @@ class PairingActivity : AppCompatActivity() {
         binding.btnEnterPin.text = "Verifying…"
 
         executor.execute {
-            val response = ApiClient.verifyPin(pin, deviceName).await()
+            val response = ApiClient.verifyPin(pin, deviceName)
             handler.post {
                 binding.btnEnterPin.isEnabled = true
                 binding.btnEnterPin.text = "Verify PIN"
@@ -154,7 +155,7 @@ class PairingActivity : AppCompatActivity() {
 
     private fun disconnect() {
         executor.execute {
-            ApiClient.disconnect().await()
+            ApiClient.disconnect()
             handler.post {
                 ApiClient.clearToken()
                 updateUI()

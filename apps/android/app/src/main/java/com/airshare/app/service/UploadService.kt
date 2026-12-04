@@ -20,13 +20,19 @@ import java.util.concurrent.Executors
 
 class UploadService : Service() {
 
-    private const val FOREGROUND_ID = 1001
-    private const val CHANNEL_ID = "airshare_uploads"
-    private const val CHANNEL_NAME = "AirShare Uploads"
+    companion object {
+        const val FOREGROUND_ID = 1001
+        const val CHANNEL_ID = "airshare_uploads"
+        const val CHANNEL_NAME = "AirShare Uploads"
+
+        fun startService(context: Context) {
+            context.startService(Intent(context, UploadService::class.java))
+        }
+    }
 
     private val binder = LocalBinder()
     private val uploadJobs = mutableMapOf<String, UploadJob>()
-    private val executor = Executors.newFixedThreadPool(3)
+    private val executor = java.util.concurrent.Executors.newFixedThreadPool(3)
     private val handler = Handler(Looper.getMainLooper())
     private var callback: ((TransferItem) -> Unit)? = null
 
@@ -44,10 +50,10 @@ class UploadService : Service() {
         callback = cb
     }
 
-    fun startUpload(file: File, transferId: String, chunkSize: Int = 8 * 1024 * 1024) {
+    fun startUpload(file: File, transferId: String, chunkSizeParam: Int = 8 * 1024 * 1024) {
         if (uploadJobs.containsKey(transferId)) return
 
-        val job = UploadJob(file, transferId, chunkSize)
+        val job = UploadJob(file, transferId, chunkSizeParam)
         uploadJobs[transferId] = job
 
         executor.execute {
@@ -87,6 +93,7 @@ class UploadService : Service() {
         val fileName = file.name
         val fileSize = file.length()
         val mimeType = getMimeType(fileName)
+        val chunkSize = job.chunkSize
 
         postUpdate(
             TransferItem(
@@ -99,7 +106,7 @@ class UploadService : Service() {
         )
 
         // Step 1: Create transfer
-        val createResponse = ApiClient.createTransfer(fileName, fileSize, mimeType).await()
+        val createResponse = ApiClient.createTransfer(fileName, fileSize, mimeType)
         if (!createResponse.success) {
             postUpdate(
                 TransferItem(
@@ -115,8 +122,7 @@ class UploadService : Service() {
         }
 
         val data = createResponse.data ?: return
-        val totalChunks = data["totalChunks"] as? Int ?: 0
-        val chunkSize = data["chunkSize"] as? Int ?: chunkSize
+        val totalChunks = (data["totalChunks"] as? Int) ?: 1
 
         // Step 2: Upload chunks
         val fis = FileInputStream(file)
@@ -139,19 +145,17 @@ class UploadService : Service() {
 
                 val chunkData = if (bytesRead < chunkSize) {
                     buffer.copyOfRange(0, bytesRead)
-                } else {
-                    buffer
-                }
+                } else buffer
 
-                val response = ApiClient.uploadChunk(job.transferId, chunkIndex, chunkData).await()
+                val response = ApiClient.uploadChunk(job.transferId, chunkIndex, chunkData)
 
                 if (!response.success) {
                     // Retry up to 3 times
                     var retried = false
                     for (attempt in 1..3) {
                         if (job.isCancelled) break
-                        Thread.sleep(1000 * attempt)
-                        val retryResponse = ApiClient.uploadChunk(job.transferId, chunkIndex, chunkData).await()
+                        Thread.sleep(1000L * attempt)
+                        val retryResponse = ApiClient.uploadChunk(job.transferId, chunkIndex, chunkData)
                         if (retryResponse.success) {
                             retried = true
                             break
@@ -189,7 +193,7 @@ class UploadService : Service() {
 
                 val avgSpeed = if (speedSamples.isNotEmpty()) speedSamples.average() else 0.0
                 val progress = (bytesUploaded.toDouble() / fileSize * 100).toFloat()
-                val eta = if (avgSpeed > 0) ((fileSize - bytesUploaded) / avgSpeed).toLong() else 0L
+                val eta = if (avgSpeed > 0) ((fileSize - bytesUploaded) / avgSpeed).toInt() else 0
 
                 postUpdate(
                     TransferItem(
@@ -238,7 +242,7 @@ class UploadService : Service() {
                 )
             )
 
-            val finalizeResponse = ApiClient.finalizeTransfer(job.transferId).await()
+            val finalizeResponse = ApiClient.finalizeTransfer(job.transferId)
             if (finalizeResponse.success) {
                 postUpdate(
                     TransferItem(
@@ -290,7 +294,7 @@ class UploadService : Service() {
     private fun updateForegroundNotification(
         progress: Float = 0f,
         speed: Double = 0.0,
-        eta: Long = 0,
+        eta: Int = 0,
         fileName: String = ""
     ) {
         val nm = notificationManager()
@@ -298,7 +302,7 @@ class UploadService : Service() {
 
         val contentIntent = PendingIntent.getActivity(
             this, 0,
-            Intent(this, MainActivity::class.java),
+            Intent(this, com.airshare.app.ui.MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -311,17 +315,6 @@ class UploadService : Service() {
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-
-        if (speed > 0) {
-            val speedStr = formatSpeed(speed)
-            builder.addAction(
-                NotificationCompat.Action.Builder(
-                    R.drawable.ic_send,
-                    "Cancel",
-                    PendingIntent.getBroadcast(this, 0, Intent("CANCEL_UPLOAD"), PendingIntent.FLAG_IMMUTABLE)
-                ).build()
-            )
-        }
 
         nm.notify(FOREGROUND_ID, builder.build())
         startForeground(FOREGROUND_ID, builder.build())
@@ -387,11 +380,5 @@ class UploadService : Service() {
         fun cancel() { isCancelled = true }
         fun pause() { isPaused = true }
         fun resume() { isPaused = false }
-    }
-
-    companion object {
-        fun startService(context: Context) {
-            context.startService(Intent(context, UploadService::class.java))
-        }
     }
 }

@@ -57,5 +57,6 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
     implementation("com.google.code.gson:gson:2.10.1")
-    implementation("com.github.zxing:zxing-android-embedded:4.3.0")
+    // ZXing from Maven Central
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 }

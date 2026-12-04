@@ -23,13 +23,29 @@
         android:textColor="@color/text_secondary"
         android:textSize="14sp" />
 
-    <Button
-        android:id="@+id/btnRefresh"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:text="@string/refresh"
-        style="@style/Widget.AirShare.Button.Secondary" />
+        android:layout_marginTop="16dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <Button
+            android:id="@+id/btnRefresh"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/refresh"
+            style="@style/Widget.AirShare.Button.Secondary" />
+
+        <Button
+            android:id="@+id/btnClearShares"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:text="@string/remove"
+            style="@style/Widget.AirShare.Button.Danger" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/txtEmpty"

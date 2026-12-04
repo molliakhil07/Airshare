@@ -1,7 +1,7 @@
 package com.airshare.app.ui
 
 import android.Manifest
-import android.app.ActivityResultLauncher
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -14,6 +14,8 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
@@ -23,6 +25,7 @@ import com.airshare.app.R
 import com.airshare.app.databinding.FragmentSendBinding
 import com.airshare.app.models.TransferItem
 import com.airshare.app.network.ApiClient
+import com.airshare.app.storage.TransferHistoryManager
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -31,7 +34,7 @@ class SendFragment : Fragment() {
     private lateinit var binding: FragmentSendBinding
     private lateinit var uploadAdapter: UploadAdapter
     private val handler = Handler(Looper.getMainLooper())
-    private val executor = Executors.newSingleThreadExecutor()
+    private val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     private val selectedFiles = mutableListOf<FileItem>()
 
@@ -42,6 +45,17 @@ class SendFragment : Fragment() {
         super.onCreate(savedInstanceState)
         filePickerLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             uri?.let { selectSingleFile(it) }
+        }
+    }
+
+    /** Handle file shared from another app */
+    fun handleSharedFile(uri: Uri) {
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.READ_MEDIA_IMAGES)
+            == PackageManager.PERMISSION_GRANTED
+        ) {
+            selectSingleFile(uri)
+        } else {
+            requestPermissions(arrayOf(Manifest.permission.READ_MEDIA_IMAGES), 1003)
         }
     }
 
@@ -203,7 +217,7 @@ class SendFragment : Fragment() {
                                 // Retry up to 3 times
                                 var retried = false
                                 for (attempt in 1..3) {
-                                    Thread.sleep(1000 * attempt)
+                                    Thread.sleep(1000L * attempt)
                                     val retryResp = ApiClient.uploadChunk(transferId, chunkIndex, chunkData)
                                     if (retryResp.success) {
                                         retried = true
@@ -231,7 +245,7 @@ class SendFragment : Fragment() {
 
                             val avgSpeed = if (speedSamples.isNotEmpty()) speedSamples.average() else 0.0
                             val progress = (bytesUploaded.toDouble() / file.length() * 100).toFloat()
-                            val eta = if (avgSpeed > 0) ((file.length() - bytesUploaded) / avgSpeed).toLong() else 0L
+                            val eta = if (avgSpeed > 0) ((file.length() - bytesUploaded) / avgSpeed).toInt() else 0
 
                             handler.post {
                                 uploadAdapter.updateItem(transferId, item.copy(
@@ -264,19 +278,26 @@ class SendFragment : Fragment() {
                     }
 
                     val finalizeResp = ApiClient.finalizeTransfer(transferId)
+                    val finalItem = item.copy(
+                        status = if (finalizeResp.success) TransferItem.TransferStatus.COMPLETED else TransferItem.TransferStatus.FAILED,
+                        progress = 100f,
+                        error = if (finalizeResp.success) null else finalizeResp.error,
+                        createdAt = java.time.Instant.now().toString()
+                    )
                     handler.post {
-                        uploadAdapter.updateItem(transferId, item.copy(
-                            status = if (finalizeResp.success) TransferItem.TransferStatus.COMPLETED else TransferItem.TransferStatus.FAILED,
-                            progress = 100f,
-                            error = if (finalizeResp.success) null else finalizeResp.error
-                        ))
+                        uploadAdapter.updateItem(transferId, finalItem)
+                        // Save to history
+                        TransferHistoryManager.addToHistory(requireContext(), finalItem)
                     }
                 } catch (e: Exception) {
+                    val errorItem = item.copy(
+                        status = TransferItem.TransferStatus.FAILED,
+                        error = e.message ?: "Upload error",
+                        createdAt = java.time.Instant.now().toString()
+                    )
                     handler.post {
-                        uploadAdapter.updateItem(transferId, item.copy(
-                            status = TransferItem.TransferStatus.FAILED,
-                            error = e.message ?: "Upload error"
-                        ))
+                        uploadAdapter.updateItem(transferId, errorItem)
+                        TransferHistoryManager.addToHistory(requireContext(), errorItem)
                     }
                 }
             }
@@ -368,19 +389,19 @@ class SendFragment : Fragment() {
         }
     }
 
-    private fun formatBytes(bytes: Long): String {
-        if (bytes < 1024) return "$bytes B"
-        val units = arrayOf("KB", "MB", "GB", "TB")
-        var size = bytes.toDouble() / 1024
-        var unitIndex = 0
-        while (size >= 1024 && unitIndex < units.size - 1) {
-            size /= 1024
-            unitIndex++
-        }
-        return "%.1f ${units[unitIndex]}".format(size)
-    }
-
     companion object {
+        fun formatBytes(bytes: Long): String {
+            if (bytes < 1024) return "$bytes B"
+            val units = arrayOf("KB", "MB", "GB", "TB")
+            var size = bytes.toDouble() / 1024
+            var unitIndex = 0
+            while (size >= 1024 && unitIndex < units.size - 1) {
+                size /= 1024
+                unitIndex++
+            }
+            return "%.1f ${units[unitIndex]}".format(size)
+        }
+
         fun newInstance(): SendFragment = SendFragment()
     }
 }

@@ -173,7 +173,7 @@ async getCompletedFilePath(transferId: string): Promise<string | null> {
 
     // Validate file size
     if (req.fileSize <= 0 || req.fileSize > config.maxFileSize) {
-      throw new Error(`File size must be between 1 byte and ${config.maxFileSize} bytes (24 GB)`);
+      throw new Error(`File size must be between 1 byte and ${config.maxFileSize} bytes (124 GB)`);
     }
 
     // Validate and sanitize filename

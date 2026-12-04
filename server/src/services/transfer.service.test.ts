@@ -1,8 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import {
-  transferService,
-  type TransferMeta,
-} from './transfer.service.js';
+import { transferService } from './transfer.service.js';
+import type { TransferMeta } from '../types/index.js';
 import { config } from '../config/index.js';
 
 describe('TransferService', () => {
@@ -41,7 +39,7 @@ describe('TransferService', () => {
       expect(meta.chunksReceived).toBe(0);
     });
 
-    it('rejects file size exceeding 24 GB', async () => {
+    it('rejects file size exceeding 124 GB', async () => {
       await expect(
         transferService.createTransfer(
           {

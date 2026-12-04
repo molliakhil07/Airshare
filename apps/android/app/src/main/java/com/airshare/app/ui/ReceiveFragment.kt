@@ -20,8 +20,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.airshare.app.R
 import com.airshare.app.databinding.FragmentReceiveBinding
 import com.airshare.app.models.SharedFile
+import com.airshare.app.models.TransferItem
 import com.airshare.app.network.ApiClient
 import com.airshare.app.service.DownloadService
+import com.airshare.app.storage.TransferHistoryManager
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -30,7 +32,7 @@ class ReceiveFragment : Fragment() {
     private lateinit var binding: FragmentReceiveBinding
     private lateinit var sharesAdapter: SharesAdapter
     private val handler = Handler(Looper.getMainLooper())
-    private val executor = Executors.newSingleThreadExecutor()
+    private val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     private var downloadService: DownloadService? = null
     private var serviceBound = false
@@ -68,6 +70,7 @@ class ReceiveFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.btnRefresh.setOnClickListener { loadShares() }
+        binding.btnClearShares.setOnClickListener { clearAllShares() }
 
         setupRecyclerView()
 
@@ -77,6 +80,29 @@ class ReceiveFragment : Fragment() {
         requireContext().startService(intent)
 
         loadShares()
+    }
+
+    private fun clearAllShares() {
+        if (!ApiClient.isAuthenticated()) {
+            Toast.makeText(requireContext(), "Please pair with PC first", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        binding.btnClearShares.isEnabled = false
+        executor.execute {
+            val response = ApiClient.clearAllShares()
+            handler.post {
+                binding.btnClearShares.isEnabled = true
+                if (response.success) {
+                    sharesAdapter.submitList(emptyList())
+                    binding.recyclerView.visibility = View.GONE
+                    binding.txtEmpty.visibility = View.VISIBLE
+                    Toast.makeText(requireContext(), "All shares cleared", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(requireContext(), response.error ?: "Failed to clear shares", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     override fun onDestroyView() {
@@ -101,7 +127,7 @@ class ReceiveFragment : Fragment() {
         binding.recyclerView.visibility = android.view.View.GONE
 
         executor.execute {
-            val response = ApiClient.listShares().await()
+            val response = ApiClient.listShares()
             handler.post {
                 binding.btnRefresh.isEnabled = true
                 if (response.success) {
@@ -128,6 +154,17 @@ class ReceiveFragment : Fragment() {
             return
         }
 
+        // Create transfer item for history tracking
+        val transferItem = TransferItem(
+            id = share.id,
+            fileName = share.fileName,
+            fileSize = share.fileSize,
+            status = TransferItem.TransferStatus.DOWNLOADING,
+            direction = TransferItem.TransferDirection.DOWNLOAD,
+            progress = 0f,
+            createdAt = java.time.Instant.now().toString()
+        )
+
         // Start service if not already running
         val intent = Intent(requireContext(), DownloadService::class.java)
         requireContext().startService(intent)
@@ -139,13 +176,50 @@ class ReceiveFragment : Fragment() {
                 handler.post {
                     if (downloadId != -1L) {
                         Toast.makeText(requireContext(), "Downloading ${share.fileName}", Toast.LENGTH_SHORT).show()
+                        // Update callback to track completion
+                        service.setCallback { shareId, status ->
+                            handler.post {
+                                when (status.status) {
+                                    DownloadService.DownloadStatus.Status.COMPLETED -> {
+                                        val completedItem = transferItem.copy(
+                                            status = TransferItem.TransferStatus.COMPLETED,
+                                            progress = 100f
+                                        )
+                                        TransferHistoryManager.addToHistory(requireContext(), completedItem)
+                                    }
+                                    DownloadService.DownloadStatus.Status.FAILED -> {
+                                        val failedItem = transferItem.copy(
+                                            status = TransferItem.TransferStatus.FAILED,
+                                            error = "Download failed"
+                                        )
+                                        TransferHistoryManager.addToHistory(requireContext(), failedItem)
+                                    }
+                                    DownloadService.DownloadStatus.Status.CANCELLED -> {
+                                        val cancelledItem = transferItem.copy(
+                                            status = TransferItem.TransferStatus.CANCELLED
+                                        )
+                                        TransferHistoryManager.addToHistory(requireContext(), cancelledItem)
+                                    }
+                                }
+                            }
+                        }
                     } else {
                         Toast.makeText(requireContext(), "Failed to start download", Toast.LENGTH_SHORT).show()
+                        val failedItem = transferItem.copy(
+                            status = TransferItem.TransferStatus.FAILED,
+                            error = "Failed to start download"
+                        )
+                        TransferHistoryManager.addToHistory(requireContext(), failedItem)
                     }
                 }
             } else {
                 handler.post {
                     Toast.makeText(requireContext(), "Download service not available", Toast.LENGTH_SHORT).show()
+                    val failedItem = transferItem.copy(
+                        status = TransferItem.TransferStatus.FAILED,
+                        error = "Download service not available"
+                    )
+                    TransferHistoryManager.addToHistory(requireContext(), failedItem)
                 }
             }
         }
@@ -153,6 +227,18 @@ class ReceiveFragment : Fragment() {
 
     companion object {
         fun newInstance(): ReceiveFragment = ReceiveFragment()
+
+        fun formatBytes(bytes: Long): String {
+            if (bytes < 1024) return "$bytes B"
+            val units = arrayOf("KB", "MB", "GB", "TB")
+            var size = bytes.toDouble() / 1024
+            var unitIndex = 0
+            while (size >= 1024 && unitIndex < units.size - 1) {
+                size /= 1024
+                unitIndex++
+            }
+            return "%.1f ${units[unitIndex]}".format(size)
+        }
     }
 
     private class SharesAdapter(private val onDownload: (SharedFile) -> Unit) :
@@ -185,21 +271,9 @@ class ReceiveFragment : Fragment() {
 
             fun bind(item: SharedFile) {
                 txtName.text = item.fileName
-                txtSize.text = formatBytes(item.fileSize)
+                txtSize.text = ReceiveFragment.formatBytes(item.fileSize)
                 btnDownload.setOnClickListener { onDownload(item) }
             }
         }
-    }
-
-    private fun formatBytes(bytes: Long): String {
-        if (bytes < 1024) return "$bytes B"
-        val units = arrayOf("KB", "MB", "GB", "TB")
-        var size = bytes.toDouble() / 1024
-        var unitIndex = 0
-        while (size >= 1024 && unitIndex < units.size - 1) {
-            size /= 1024
-            unitIndex++
-        }
-        return "%.1f ${units[unitIndex]}".format(size)
     }
 }

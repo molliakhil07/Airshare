@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent">#ff7518</color>
+    <color name="accent_bg">#1a2e1a</color>
+    <color name="accent_hover">#ff8c38</color>
+    <color name="bg_card">#141414</color>
+    <color name="bg_hover">#24201d</color>
+    <color name="bg_input">#101010</color>
+    <color name="bg_primary">#090909</color>
+    <color name="bg_secondary">#111111</color>
+    <color name="border">#303030</color>
+    <color name="border_light">#242424</color>
+    <color name="error">#ef4444</color>
+    <color name="error_bg">#5c1e1e</color>
+    <color name="info">#3b82f6</color>
+    <color name="info_bg">#1e3a5c</color>
+    <color name="success">#22c55e</color>
+    <color name="success_bg">#1e5c2e</color>
+    <color name="text_inverse">#090909</color>
+    <color name="text_primary">#f5f5f5</color>
+    <color name="text_secondary">#b0b0b0</color>
+    <color name="text_tertiary">#777777</color>
+    <color name="warning">#f59e0b</color>
+    <color name="warning_bg">#5c4a0b</color>
+    <dimen name="corner_large">16dp</dimen>
+    <dimen name="corner_medium">12dp</dimen>
+    <dimen name="corner_small">8dp</dimen>
+    <dimen name="icon_size_large">48dp</dimen>
+    <dimen name="icon_size_medium">32dp</dimen>
+    <dimen name="icon_size_small">20dp</dimen>
+    <dimen name="margin_large">24dp</dimen>
+    <dimen name="margin_medium">16dp</dimen>
+    <dimen name="margin_small">8dp</dimen>
+    <dimen name="text_size_large">24sp</dimen>
+    <dimen name="text_size_medium">18sp</dimen>
+    <dimen name="text_size_normal">16sp</dimen>
+    <dimen name="text_size_small">14sp</dimen>
+    <dimen name="text_size_tiny">12sp</dimen>
+    <string name="app_name">AirShare</string>
+    <string name="cancel">Cancel</string>
+    <string name="channel_description">AirShare transfer notifications</string>
+    <string name="connected">Connected</string>
+    <string name="device_pairing">Device Pairing</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="download_notification_channel">AirShare Downloads</string>
+    <string name="downloading">Downloading</string>
+    <string name="enter_pin">Enter PIN</string>
+    <string name="file_too_large">File exceeds the 24 GB limit</string>
+    <string name="history">History</string>
+    <string name="invalid_pin">Invalid PIN</string>
+    <string name="network_error">Network error - check Wi-Fi connection</string>
+    <string name="no_shared_files">No shared files</string>
+    <string name="no_transfer_history">No transfer history</string>
+    <string name="not_connected">Not Connected</string>
+    <string name="pair_devices">Pair Devices</string>
+    <string name="pairing_expired">Pairing PIN has expired</string>
+    <string name="pairing_pin">Pairing PIN</string>
+    <string name="pause">Pause</string>
+    <string name="permission_camera">Camera permission is needed to scan QR codes</string>
+    <string name="permission_storage">Storage permission is needed to save files</string>
+    <string name="receive_files">Receive Files</string>
+    <string name="refresh">Refresh</string>
+    <string name="remove">Remove</string>
+    <string name="resume">Resume</string>
+    <string name="retry">Retry</string>
+    <string name="scan_qr">Scan QR Code</string>
+    <string name="security">Security</string>
+    <string name="select_files">Select Files</string>
+    <string name="send_files">Send Files</string>
+    <string name="server_offline">Server Offline</string>
+    <string name="settings">Settings</string>
+    <string name="storage_location">Storage Location</string>
+    <string name="transfer_cancelled">Transfer cancelled</string>
+    <string name="transfer_complete">Transfer complete</string>
+    <string name="transfer_failed">Transfer failed</string>
+    <string name="upload_notification_channel">AirShare Uploads</string>
+    <string name="uploading">Uploading</string>
+    <style name="Theme.AirShare" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorPrimaryVariant">@color/accent_hover</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="android:windowBackground">@color/bg_primary</item>
+        <item name="android:statusBarColor">@color/bg_primary</item>
+        <item name="android:navigationBarColor">@color/bg_primary</item>
+    </style>
+    <style name="Theme.AirShare.Splash" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="android:windowBackground">@drawable/splash_background</item>
+        <item name="android:statusBarColor">@color/bg_primary</item>
+        <item name="android:navigationBarColor">@color/bg_primary</item>
+    </style>
+    <style name="Widget.AirShare.Button.Primary" parent="Widget.MaterialComponents.Button">
+        <item name="backgroundTint">@color/accent</item>
+        <item name="rippleColor">@color/accent_hover</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
+    <style name="Widget.AirShare.Button.Secondary" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="strokeColor">@color/border</item>
+        <item name="rippleColor">@color/accent</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
+    <style name="Widget.AirShare.Card" parent="Widget.MaterialComponents.CardView">
+        <item name="cardBackgroundColor">@color/bg_card</item>
+        <item name="cardCornerRadius">16dp</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">@color/border</item>
+    </style>
+</resources>

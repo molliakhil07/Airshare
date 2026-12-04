@@ -16,13 +16,13 @@
     <color name="accent_bg">#1a2e1a</color>
 
     <color name="success">#22c55e</color>
-    <color name="success_bg">rgba(34, 197, 94, 0.12)</color>
+    <color name="success_bg">#1e5c2e</color>
     <color name="warning">#f59e0b</color>
-    <color name="warning_bg">rgba(245, 158, 11, 0.12)</color>
+    <color name="warning_bg">#5c4a0b</color>
     <color name="error">#ef4444</color>
-    <color name="error_bg">rgba(239, 68, 68, 0.12)</color>
+    <color name="error_bg">#5c1e1e</color>
     <color name="info">#3b82f6</color>
-    <color name="info_bg">rgba(59, 130, 246, 0.12)</color>
+    <color name="info_bg">#1e3a5c</color>
 
     <color name="border">#303030</color>
     <color name="border_light">#242424</color>

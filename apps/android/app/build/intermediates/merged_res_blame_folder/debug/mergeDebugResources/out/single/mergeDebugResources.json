@@ -1,0 +1,58 @@
+[
+    {
+        "merged": "com.airshare.app-debug-47:/drawable_ic_send.xml.flat",
+        "source": "com.airshare.app-main-49:/drawable/ic_send.xml"
+    },
+    {
+        "merged": "com.airshare.app-debug-47:/drawable_bg_input.xml.flat",
+        "source": "com.airshare.app-main-49:/drawable/bg_input.xml"
+    },
+    {
+        "merged": "com.airshare.app-debug-47:/drawable_splash_background.xml.flat",
+        "source": "com.airshare.app-main-49:/drawable/splash_background.xml"
+    },
+    {
+        "merged": "com.airshare.app-debug-47:/drawable_ic_airshare_logo.xml.flat",
+        "source": "com.airshare.app-main-49:/drawable/ic_airshare_logo.xml"
+    },
+    {
+        "merged": "com.airshare.app-debug-47:/layout_item_share.xml.flat",
+        "source": "com.airshare.app-main-49:/layout/item_share.xml"
+    },
+    {
+        "merged": "com.airshare.app-debug-47:/xml_file_provider_paths.xml.flat",
+        "source": "com.airshare.app-main-49:/xml/file_provider_paths.xml"
+    },
+    {
+        "merged": "com.airshare.app-debug-47:/layout_activity_pairing.xml.flat",
+        "source": "com.airshare.app-main-49:/layout/activity_pairing.xml"
+    },
+    {
+        "merged": "com.airshare.app-debug-47:/layout_fragment_send.xml.flat",
+        "source": "com.airshare.app-main-49:/layout/fragment_send.xml"
+    },
+    {
+        "merged": "com.airshare.app-debug-47:/menu_menu_main.xml.flat",
+        "source": "com.airshare.app-main-49:/menu/menu_main.xml"
+    },
+    {
+        "merged": "com.airshare.app-debug-47:/layout_activity_splash.xml.flat",
+        "source": "com.airshare.app-main-49:/layout/activity_splash.xml"
+    },
+    {
+        "merged": "com.airshare.app-debug-47:/layout_item_transfer.xml.flat",
+        "source": "com.airshare.app-main-49:/layout/item_transfer.xml"
+    },
+    {
+        "merged": "com.airshare.app-debug-47:/drawable_ic_receive.xml.flat",
+        "source": "com.airshare.app-main-49:/drawable/ic_receive.xml"
+    },
+    {
+        "merged": "com.airshare.app-debug-47:/layout_activity_main.xml.flat",
+        "source": "com.airshare.app-main-49:/layout/activity_main.xml"
+    },
+    {
+        "merged": "com.airshare.app-debug-47:/layout_fragment_receive.xml.flat",
+        "source": "com.airshare.app-main-49:/layout/fragment_receive.xml"
+    }
+]

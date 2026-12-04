@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.airshare.app-mergeDebugResources-45:/values-ldltr-v21/values-ldltr-v21.xml",
+            "map": [
+                {
+                    "source": "C:\\Users\\molli\\.gradle\\caches\\9.3.1\\transforms\\ce2ebe4c914066bf0c64ac38abfedd74\\workspace\\transformed\\appcompat-1.6.1\\res\\values-ldltr-v21\\values-ldltr-v21.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "112",
+                        "endOffsets": "163"
+                    }
+                }
+            ]
+        }
+    ]
+}
