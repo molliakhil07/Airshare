@@ -1,74 +1,40 @@
 {
-  "name": "airbridge",
-  "version": "2.0.0",
+  "name": "airshare",
+  "version": "3.0.0",
   "private": true,
   "description": "AirShare - High-speed wireless file transfer between Android and Windows",
-  "main": "electron/main.cjs",
+  "main": "dist-electron/main.js",
   "scripts": {
-    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
-    "dev:server": "cd server && npm run dev",
-    "dev:client": "cd client && npm run dev",
-    "build": "npm run build:server && npm run build:client",
-    "build:server": "cd server && npm run build",
-    "build:client": "cd client && npm run build",
-    "start": "cd server && npm start",
-    "install:all": "npm install && cd server && npm install && cd ../client && npm install",
-    "test": "cd server && npm test",
-    "desktop:dev": "npm run build && electron .",
-    "desktop:dist": "npm run build && electron-builder --win nsis",
-    "desktop:store": "npm run build && electron-builder --win appx --x64 --config electron-builder.store.json --publish never"
+    "dev": "vite",
+    "build": "tsc -p tsconfig.electron.json && vite build",
+    "preview": "vite preview",
+    "start": "electron .",
+    "dist": "npm run build && electron-builder -c electron-builder.json"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "fs-extra": "^11.2.0",
+    "multer": "^1.4.5-lts.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "ws": "^8.18.0"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2",
-    "electron": "^44.9.1",
-    "electron-builder": "^26.15.3"
-  },
-  "build": {
-    "appId": "com.airshare.desktop",
-    "productName": "AirShare",
-    "asar": true,
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "electron/**/*",
-      "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "server/dist",
-        "to": "server/dist"
-      },
-      {
-        "from": "server/node_modules",
-        "to": "server/node_modules"
-      },
-      {
-        "from": "server/package.json",
-        "to": "server/package.json"
-      },
-      {
-        "from": "client/dist",
-        "to": "client/dist"
-      }
-    ],
-    "win": {
-      "icon": "build/icon.ico",
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "AirShare"
-    }
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/fs-extra": "^11.0.4",
+    "@types/multer": "^1.4.12",
+    "@types/node": "^22.10.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/ws": "^8.18.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.0",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "qrcode.react": "^4.2.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3"
   }
 }
